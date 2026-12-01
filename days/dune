@@ -1,0 +1,15 @@
+(library
+ (name days)
+ (libraries aoc))
+
+; registry.ml is generated from every dayNN.ml in this directory,
+; so adding a day is just adding a file.
+
+(rule
+ (target registry.ml)
+ (deps
+  (glob_files day??.ml))
+ (action
+  (with-stdout-to
+   %{target}
+   (run %{exe:../gen/gen_registry.exe} %{deps}))))
