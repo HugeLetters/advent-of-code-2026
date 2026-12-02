@@ -1,0 +1,8 @@
+; Project-wide compiler flags.
+; Turn on the unused-code warnings the compiler leaves off by default
+; (26-27 unused variables, 32-39 unused values/types/opens/..., 69 unused record fields),
+; and keep them as warnings so a half-written solution still runs.
+(env
+ (dev
+  (flags
+   (:standard -w +26+27+32..39+69 -warn-error -26-27-32..39-69))))
