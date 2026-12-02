@@ -6,6 +6,8 @@ module type Solution = sig
   val part2 : string -> string
 end
 
+module Option = Option
+
 (** Non-empty lines of the input, trimmed. *)
 let lines s =
   String.split_on_char '\n' s |> List.map String.trim |> List.filter (( <> ) "")
