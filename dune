@@ -11,6 +11,7 @@
 ; `./aoc watch` builds this alias in watch mode: dune reruns the solution after every
 ; change to the code or inputs, and keeps watching through build and runtime errors.
 ; The arguments for `run` come from AOC_WATCH_ARGS, set by `./aoc watch`.
+
 (rule
  (alias watch-run)
  (deps

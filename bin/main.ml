@@ -7,7 +7,7 @@ let day_opt =
 let day_req =
   Cmdliner.Arg.(required & pos 0 (some int) None & info [] ~docv:"DAY" ~doc:"Puzzle day.")
 
-let resolve = function Some d -> d | None -> Puzzle.today ()
+let resolve = Aoc.Option.get_or Puzzle.today
 let part_conv = Cmdliner.Arg.enum [ ("1", 1); ("2", 2) ]
 
 let part_flag =
@@ -48,7 +48,8 @@ let commands =
     cmd "watch" "Rebuild and rerun a day on every save." (run_term Commands.watch);
     cmd "submit" "Submit an answer. Computes it from your solution if ANSWER is omitted."
       Cmdliner.Term.(
-        const Commands.submit $ day_req
+        const Commands.submit
+        $ day_req
         $ Cmdliner.Arg.(required & pos 1 (some part_conv) None & info [] ~docv:"PART")
         $ Cmdliner.Arg.(value & pos 2 (some string) None & info [] ~docv:"ANSWER"));
     cmd "open" "Open the puzzle page in the browser."
