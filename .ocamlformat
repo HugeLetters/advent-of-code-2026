@@ -1,2 +1,4 @@
 profile = default
 margin = 90
+# A chain of infix operators (|>, @, ...) either fits on one line or puts one per line.
+break-infix = fit-or-vertical
