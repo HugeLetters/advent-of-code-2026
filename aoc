@@ -1,97 +1,15 @@
 #!/usr/bin/env bash
-# Advent of Code 2026 helper. Run ./aoc help for usage.
+# Thin wrapper: loads the local opam switch and runs the OCaml CLI in bin/main.ml.
+# Only "setup" lives here, because it has to run before OCaml exists.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-YEAR=2026
-UA="aoc-ocaml-runner (personal use)"
+if [ "${1:-}" = setup ]; then
+  [ -d _opam ] || opam switch create . ocaml-base-compiler.5.5.2 -y
+  eval "$(opam env --switch=. --set-switch)"
+  opam install -y dune cmdliner ocaml-lsp-server ocamlformat utop
+  exit
+fi
 
-if [ -d _opam ]; then eval "$(opam env --switch=. --set-switch)"; fi
-
-usage() {
-  cat <<EOF
-Usage: ./aoc <command> [day] [options]
-
-DAY defaults to today's date (America/New_York, when AoC unlocks puzzles).
-
-  setup               create the local opam switch (OCaml 5) and dev tools
-  new    [DAY]        scaffold days/dayNN.ml and fetch the input
-  fetch  [DAY]        download the input to inputs/NN.txt
-  run    [DAY] [opts] build and run once
-  watch  [DAY] [opts] rebuild and rerun on every save
-  submit DAY PART [ANSWER]
-                      submit an answer (computed from your solution if omitted)
-  open   [DAY]        open the puzzle page in the browser
-
-Options for run/watch:
-  -p 1|2   run only one part
-  -e       use inputs/NN.example.txt (paste the example from the puzzle there)
-  -i FILE  use a custom input file
-
-The session cookie is read from \$AOC_SESSION, ./.session or ~/.config/aoc/session.
-EOF
-}
-
-day_arg() {
-  if [[ ${1:-} =~ ^[0-9]+$ ]]; then echo $((10#$1)); else TZ=America/New_York date +%-d; fi
-}
-
-session() {
-  if [ -n "${AOC_SESSION:-}" ]; then echo "$AOC_SESSION"; return; fi
-  for f in .session ~/.config/aoc/session; do
-    if [ -f "$f" ]; then tr -d '[:space:]' < "$f"; return; fi
-  done
-  echo "No AoC session cookie. Copy the 'session' cookie from adventofcode.com into ./.session" >&2
-  exit 1
-}
-
-fetch() {
-  local d=$1 out
-  out=$(printf 'inputs/%02d.txt' "$d")
-  if [ -s "$out" ]; then echo "$out already exists"; return; fi
-  local tmp; tmp=$(mktemp)
-  local code
-  code=$(curl -sS -A "$UA" -b "session=$(session)" -o "$tmp" -w '%{http_code}' \
-    "https://adventofcode.com/$YEAR/day/$d/input")
-  if [ "$code" != 200 ]; then
-    echo "Fetch failed (HTTP $code): $(head -c 200 "$tmp")" >&2; rm -f "$tmp"; exit 1
-  fi
-  mv "$tmp" "$out"
-  echo "Saved $out ($(wc -l < "$out" | tr -d ' ') lines)"
-}
-
-cmd=${1:-help}; shift || true
-case "$cmd" in
-  setup)
-    [ -d _opam ] || opam switch create . ocaml-base-compiler.5.5.2 -y
-    eval "$(opam env --switch=. --set-switch)"
-    opam install -y dune ocaml-lsp-server ocamlformat utop
-    ;;
-  new)
-    d=$(day_arg "${1:-}")
-    f=$(printf 'days/day%02d.ml' "$d")
-    if [ -e "$f" ]; then echo "$f already exists"; else cp template.ml "$f"; echo "Created $f"; fi
-    touch "$(printf 'inputs/%02d.example.txt' "$d")"
-    fetch "$d" || true
-    ;;
-  fetch) fetch "$(day_arg "${1:-}")" ;;
-  run|watch)
-    d=$(day_arg "${1:-}")
-    [[ ${1:-} =~ ^[0-9]+$ ]] && shift
-    w=--no-print-directory; [ "$cmd" = watch ] && w=--watch
-    exec dune exec "$w" --display=quiet ./bin/main.exe -- "$d" "$@"
-    ;;
-  submit)
-    d=$(day_arg "${1:?day}"); p=${2:?part}; a=${3:-}
-    if [ -z "$a" ]; then
-      a=$(dune exec --display=quiet ./bin/main.exe -- "$d" -p "$p" | sed -n "s/^  part $p: \(.*\)  (.*/\1/p")
-    fi
-    read -r -p "Submit '$a' for day $d part $p? [y/N] " ok
-    [ "$ok" = y ] || exit 0
-    curl -sS -A "$UA" -b "session=$(session)" --data-urlencode "level=$p" --data-urlencode "answer=$a" \
-      "https://adventofcode.com/$YEAR/day/$d/answer" \
-      | sed -n 's/.*<article><p>\(.*\)<\/p><\/article>.*/\1/p' | sed 's/<[^>]*>//g'
-    ;;
-  open) open "https://adventofcode.com/$YEAR/day/$(day_arg "${1:-}")" ;;
-  *) usage ;;
-esac
+eval "$(opam env --switch=. --set-switch)"
+exec dune exec --display=quiet ./bin/main.exe -- "$@"
