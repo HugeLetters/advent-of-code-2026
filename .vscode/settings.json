@@ -4,5 +4,9 @@
   "[ocaml]": {
     "editor.formatOnSave": true,
     "editor.codeLens": true
+  },
+  "ocaml.sandbox": {
+    "kind": "dune",
+    "path": "/opt/homebrew/bin/dune"
   }
 }
