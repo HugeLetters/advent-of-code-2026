@@ -1,8 +1,4 @@
 {
-  "ocaml.sandbox": {
-    "kind": "opam",
-    "switch": "${workspaceFolder:advent-of-code-2026}"
-  },
   "ocaml.server.codelens.enable": true,
   "ocaml.server.codelens.forNestedBindings": true,
   "[ocaml]": {

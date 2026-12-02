@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Thin wrapper: loads the local opam switch and runs the OCaml CLI in bin/main.ml.
-# Only "setup" lives here, because it has to run before OCaml exists.
+# Thin wrapper around the OCaml CLI in bin/main.ml.
+# Dependencies (compiler included) come from dune.lock via dune package management.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 if [ "${1:-}" = setup ]; then
-  [ -d _opam ] || opam switch create . ocaml-base-compiler.5.5.2 -y
-  eval "$(opam env --switch=. --set-switch)"
-  opam install -y dune cmdliner ocaml-lsp-server ocamlformat utop
+  dune build                        # builds the locked compiler and libraries on first run
+  dune tools install ocamllsp       # editor support
+  dune tools install ocamlformat
+  dune tools install utop
   exit
 fi
 
-eval "$(opam env --switch=. --set-switch)"
 exec dune exec --display=quiet ./bin/main.exe -- "$@"
