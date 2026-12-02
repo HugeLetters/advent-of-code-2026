@@ -1,0 +1,9 @@
+{
+  "ocaml.sandbox": {
+    "kind": "opam",
+    "switch": "${workspaceFolder:advent-of-code-2026}"
+  },
+  "[ocaml]": {
+    "editor.formatOnSave": true
+  }
+}
