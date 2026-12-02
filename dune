@@ -7,3 +7,14 @@
  (dev
   (flags
    (:standard -w +26+27+32..39+69 -warn-error -26-27-32..39-69))))
+
+; `./aoc watch` builds this alias in watch mode: dune reruns the solution after every
+; change to the code or inputs, and keeps watching through build and runtime errors.
+; The arguments for `run` come from AOC_WATCH_ARGS, set by `./aoc watch`.
+(rule
+ (alias watch-run)
+ (deps
+  (source_tree inputs)
+  (env_var AOC_WATCH_ARGS))
+ (action
+  (system "eval %{exe:bin/main.exe} run $AOC_WATCH_ARGS")))

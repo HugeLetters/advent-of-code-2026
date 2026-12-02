@@ -40,17 +40,18 @@ let run day part example input =
   run_part 1 D.part1;
   run_part 2 D.part2
 
-(* Hand over to dune's watch mode, which rebuilds and reruns "run" on each save. *)
+(* Hand over to dune's watch mode. It builds the watch-run alias from the root dune
+   file, which reruns "run" with these arguments after each change, and keeps
+   watching when the build or the solution fails. *)
 let watch day part example input =
   let flags =
     (match part with Some p -> [ "-p"; string_of_int p ] | None -> [])
     @ (if example then [ "-e" ] else [])
     @ match input with Some f -> [ "-i"; f ] | None -> []
   in
-  let argv =
-    [ "dune"; "exec"; "--watch"; "--display=quiet"; "./bin/main.exe"; "--"; "run" ]
-    @ (string_of_int day :: flags)
-  in
+  let args = string_of_int day :: flags |> List.map Filename.quote |> String.concat " " in
+  Unix.putenv "AOC_WATCH_ARGS" args;
+  let argv = [ "dune"; "build"; "@watch-run"; "--watch"; "--display=quiet" ] in
   Unix.execvp "dune" (Array.of_list argv)
 
 let submit day part answer =
