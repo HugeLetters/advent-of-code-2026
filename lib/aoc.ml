@@ -1,12 +1,5 @@
 (** Small helpers shared by all days. Open it with [open Aoc]. *)
 
-(* Modules in lib/ are layered so they can't depend on each other in a cycle:
-   - layer 1 (Infix, Option, Seq): extend the stdlib and use Stdlib only;
-   - layer 2 (Map): may use layer 1;
-   - this file: re-exports them and may use any of them.
-   A module only uses modules from lower layers. If two modules need the same
-   function, move it down to the lower one. *)
-
 (** Signature every [days/dayNN.ml] satisfies. *)
 module type Solution = sig
   val part1 : string -> string

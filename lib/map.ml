@@ -1,5 +1,3 @@
-(* Layer 2: may use the layer 1 modules (Infix, Option, Seq) and Stdlib. *)
-
 open Infix
 include Stdlib.Map
 

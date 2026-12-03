@@ -13,6 +13,6 @@ Keep the puzzle itself theirs:
 
 ## Code style
 
-Modules in `lib/` are layered (described at the top of `lib/aoc.ml`): a module uses only modules from lower layers, so they never form a cycle.
+Modules in `lib/` are layered so they never form a dependency cycle. `Infix`, `Option` and `Seq` extend the stdlib and use only Stdlib; `Map` may use those; `aoc.ml` re-exports everything. A module uses only lower layers; when two need the same function, move it down. Inside a module that includes its stdlib namesake (`include Stdlib.Seq` in `seq.ml`), use the included names unqualified.
 
 Write qualified names (`Aoc.Option.get_or`, `Cmdliner.Arg.value`) so every name shows which module it comes from. Stdlib modules are the exception: `Option.map`, `List.iter` as is, without `Stdlib.`. A local open `M.(...)` is fine where a library is built around operators (cmdliner's `&` and `$`), since the module is named right there.
