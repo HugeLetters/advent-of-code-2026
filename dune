@@ -16,6 +16,8 @@
  (alias watch-run)
  (deps
   (source_tree inputs)
-  (env_var AOC_WATCH_ARGS))
+  (env_var AOC_WATCH_ARGS)
+  ; set to a fresh value on every ./aoc watch, so the first run isn't skipped as up to date
+  (env_var AOC_WATCH_START))
  (action
   (system "eval %{exe:bin/main.exe} run $AOC_WATCH_ARGS")))

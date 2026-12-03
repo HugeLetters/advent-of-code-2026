@@ -17,7 +17,7 @@ fi
 if [ "${1:-}" = watch ]; then
   shift
   args=""; [ $# -gt 0 ] && args=$(printf '%q ' "$@")
-  AOC_WATCH_ARGS=$args exec dune build @watch-run --watch --display=quiet
+  AOC_WATCH_ARGS=$args AOC_WATCH_START=$$ exec dune build @watch-run --watch --display=quiet
 fi
 
 exec dune exec --display=quiet ./bin/main.exe -- "$@"
