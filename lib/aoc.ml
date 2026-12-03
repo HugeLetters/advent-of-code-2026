@@ -1,5 +1,12 @@
 (** Small helpers shared by all days. Open it with [open Aoc]. *)
 
+(* Modules in lib/ are layered so they can't depend on each other in a cycle:
+   - layer 1 (Infix, Option, Seq): extend the stdlib and use Stdlib only;
+   - layer 2 (Map): may use layer 1;
+   - this file: re-exports them and may use any of them.
+   A module only uses modules from lower layers. If two modules need the same
+   function, move it down to the lower one. *)
+
 (** Signature every [days/dayNN.ml] satisfies. *)
 module type Solution = sig
   val part1 : string -> string
@@ -7,10 +14,9 @@ module type Solution = sig
 end
 
 module Option = Option
-
-(** Non-empty lines of the input, trimmed. *)
-let lines s =
-  String.split_on_char '\n' s |> List.map String.trim |> List.filter (( <> ) "")
+module Infix = Infix
+module Map = Map
+module Seq = Seq
 
 (** Blocks separated by blank lines. *)
 let paragraphs s =
@@ -43,10 +49,8 @@ let ints s =
 
 (** Character grid: [grid.(row).(col)]. *)
 let grid s =
-  lines s
-  |> List.map (fun l -> Array.init (String.length l) (String.get l))
-  |> Array.of_list
+  Seq.lines s
+  |> Seq.map (fun l -> Array.init (String.length l) (String.get l))
+  |> Array.of_seq
 
-let sum = List.fold_left ( + ) 0
-let product = List.fold_left ( * ) 1
 let todo = "TODO"

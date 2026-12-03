@@ -13,4 +13,6 @@ Keep the puzzle itself theirs:
 
 ## Code style
 
+Modules in `lib/` are layered (described at the top of `lib/aoc.ml`): a module uses only modules from lower layers, so they never form a cycle.
+
 Write qualified names (`Aoc.Option.get_or`, `Cmdliner.Arg.value`) so every name shows which module it comes from. Stdlib modules are the exception: `Option.map`, `List.iter` as is, without `Stdlib.`. A local open `M.(...)` is fine where a library is built around operators (cmdliner's `&` and `$`), since the module is named right there.
