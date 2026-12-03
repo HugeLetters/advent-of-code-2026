@@ -9,6 +9,8 @@ if [ "${1:-}" = setup ]; then
   dune tools install ocamllsp       # editor support
   dune tools install ocamlformat
   dune tools install utop
+  dune tools install ocaml-index    # project-wide rename / find references in the editor
+  dune build @ocaml-index
   exit
 fi
 
@@ -17,7 +19,7 @@ fi
 if [ "${1:-}" = watch ]; then
   shift
   args=""; [ $# -gt 0 ] && args=$(printf '%q ' "$@")
-  AOC_WATCH_ARGS=$args AOC_WATCH_START=$$ exec dune build @watch-run --watch --display=quiet
+  AOC_WATCH_ARGS=$args AOC_WATCH_START=$$ exec dune build @watch-run @ocaml-index --watch --display=quiet
 fi
 
 exec dune exec --display=quiet ./bin/main.exe -- "$@"

@@ -52,7 +52,9 @@ let watch day part example input =
   let args = string_of_int day :: flags |> List.map Filename.quote |> String.concat " " in
   Unix.putenv "AOC_WATCH_ARGS" args;
   Unix.putenv "AOC_WATCH_START" (string_of_int (Unix.getpid ()));
-  let argv = [ "dune"; "build"; "@watch-run"; "--watch"; "--display=quiet" ] in
+  let argv =
+    [ "dune"; "build"; "@watch-run"; "@ocaml-index"; "--watch"; "--display=quiet" ]
+  in
   Unix.execvp "dune" (Array.of_list argv)
 
 let submit day part answer =
