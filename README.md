@@ -22,6 +22,8 @@ Put your AoC `session` cookie (browser dev tools → Application → Cookies on 
 ./aoc submit 1 1   # submit part 1 of day 1 (asks before sending)
 ```
 
+`run` and `watch` also set up a missing day by themselves: they create `days/dayNN.ml`, fetch the input (or, with `-e`, create an empty example file), so `./aoc watch -e 2` is enough to start a new day.
+
 Every command takes an optional day number (`./aoc run 3 -p 2`). Run `./aoc --help` (or `./aoc run --help`) for the full list.
 
 ## Layout
