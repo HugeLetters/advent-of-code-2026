@@ -63,6 +63,8 @@ let submit day part answer =
     | Some a -> a
     | None ->
         let (module D : Aoc.Solution) = Puzzle.solution day in
+        if not (Sys.file_exists (Puzzle.input_path day)) then
+          Result.iter_error (Err.fail "%s") (fetch day);
         let _, data = Puzzle.load_input day ~example:false ~input:None in
         (if part = 1 then D.part1 else D.part2) data
   in
