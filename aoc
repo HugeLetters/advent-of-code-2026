@@ -14,6 +14,50 @@ if [ "${1:-}" = setup ]; then
   exit
 fi
 
+# Before run/watch, set up the day if needed: create days/dayNN.ml from the template,
+# fetch the input, and create an empty example file when -e is given. This has to
+# happen here, before dune builds the CLI, because the CLI only knows about the day
+# files that existed when it was compiled.
+ensure_day() {
+  local day="" skip=0 example=0 custom=0 a
+  for a in "$@"; do
+    if [ "$skip" = 1 ]; then skip=0; continue; fi
+    case "$a" in
+      -p | --part) skip=1 ;;
+      -i | --input) skip=1; custom=1 ;;
+      --input=*) custom=1 ;;
+      -e | --example) example=1 ;;
+      -*) ;;
+      *) if [ -z "$day" ] && [[ $a =~ ^[0-9]+$ ]]; then day=$((10#$a)); fi ;;
+    esac
+  done
+  # AoC unlocks puzzles at midnight US Eastern.
+  [ -n "$day" ] || day=$(TZ=America/New_York date +%-d)
+  local nn; nn=$(printf '%02d' "$day")
+
+  if [ ! -e "days/day$nn.ml" ]; then
+    cp days/template.ml "days/day$nn.ml"
+    echo "Created days/day$nn.ml"
+  fi
+  if [ "$example" = 1 ] && [ ! -e "inputs/$nn.example.txt" ]; then
+    : > "inputs/$nn.example.txt"
+    echo "Created an empty inputs/$nn.example.txt: paste the puzzle's example into it"
+  fi
+  if [ "$example" = 0 ] && [ "$custom" = 0 ] && [ ! -s "inputs/$nn.txt" ]; then
+    # AoC asks clients not to request inputs before they unlock.
+    if [ "$(TZ=America/New_York date +%Y%m%d)" -lt "$(printf '202612%02d' "$day")" ]; then
+      echo "Day $day isn't unlocked yet; not fetching its input" >&2
+    else
+      dune exec --display=quiet ./bin/main.exe -- fetch "$day" ||
+        echo "Couldn't fetch the input for day $day; continuing without it" >&2
+    fi
+  fi
+}
+
+case "${1:-}" in
+  run | watch) ensure_day "${@:2}" ;;
+esac
+
 # watch starts dune directly, without building this CLI first, so it also keeps
 # watching while bin/ itself doesn't compile. See the watch-run rule in ./dune.
 if [ "${1:-}" = watch ]; then
