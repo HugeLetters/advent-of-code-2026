@@ -10,6 +10,7 @@ module Option = Option
 module Infix = Infix
 module Map = Map
 module Seq = Seq
+module Fun = Fun
 
 (** Blocks separated by blank lines. *)
 let paragraphs s =
