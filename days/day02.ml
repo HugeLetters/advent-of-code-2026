@@ -3,13 +3,21 @@ open Aoc.Infix
 module Waypoint = struct
   type t = Red | Orange | Yellow | Green | Blue | Violet
 
+  let color_count = 6
+
   module Map = Map.Make (struct
     type nonrec t = t
 
     let compare = compare
   end)
 
-  let waypoint_order = [ Red; Orange; Yellow; Green; Blue; Violet ]
+  let rank = function
+    | Red -> 0
+    | Orange -> 1
+    | Yellow -> 2
+    | Green -> 3
+    | Blue -> 4
+    | Violet -> 5
 
   let to_string = function
     | Red -> "red"
@@ -30,62 +38,45 @@ module Waypoint = struct
 
   let of_string = String.to_seq >> Seq.map of_char
 
-  (** Infinite sequence of waypoints in order *)
-  let path = waypoint_order |> List.to_seq |> Seq.cycle
+  (** Distance to [destination] waypoint from [current] waypoint. *)
+  let distance current destination =
+    let current_rank = rank current in
+    let destination_rank = rank destination in
+    ((destination_rank - current_rank + color_count - 1) mod color_count) + 1
 
-  (** Walks to the next [waypoint]. Returns how many steps it took and remaining [path].
-      [path] starts at waypoint you're standing at. *)
-  let walk_to path waypoint =
-    let rec aux path i =
-      match path () with
-      | Seq.Nil -> invalid_arg "Waypoint.walk_to: path terminated"
-      | Seq.Cons (stop, _) when stop = waypoint -> (i + 1, path)
-      | Seq.Cons (_, next) -> aux next (i + 1)
-    in
-    aux (Seq.drop 1 path) 0
-
-  (** Optimizes a [program] for a given [path] - returns a list of pairs of waypoint and
-      steps it produces optimized for the most steps *)
-  let optimize program path =
+  (** Optimizes a [program] starting at [current] waypoint to produce the most steps *)
+  let optimize current program =
     let choices = Aoc.Map.count (module Map) program in
-    let rec aux choices path optimized =
+    let rec aux choices current optimized =
       let best =
         Map.to_seq choices
-        |> Seq.map (fun (waypoint, _) ->
-            let steps, left = walk_to path waypoint in
-            (waypoint, steps, left))
-        |> Aoc.Seq.max_by (fun (_, steps, _) -> steps)
+        |> Aoc.Seq.max_by (fun (waypoint, _) -> distance current waypoint)
       in
       match best with
       | None -> List.rev optimized
-      | Some (waypoint, steps, left) ->
-          aux
-            (Map.update waypoint
-               (function Some v when v > 1 -> Some (v - 1) | _ -> None)
-               choices)
-            left
-            ((waypoint, steps) :: optimized)
+      | Some (waypoint, count) ->
+          (* you should drain all the remaining same-color waypoints since they give the most steps *)
+          let moves = List.init count (Fun.const waypoint) in
+          aux (Map.remove waypoint choices) waypoint (moves @ optimized)
     in
-    aux choices path []
+    aux choices current []
+
+  (** how many steps will a [program] produce from [current] waypoint *)
+  let evaluate current program =
+    Seq.fold_left
+      (fun (steps, current) instruction ->
+        let walked = distance current instruction in
+        (steps + walked, instruction))
+      (0, current) program
+    |> fst
 end
 
 module W = Waypoint
 
 let parse = String.trim >> W.of_string
-
-let part1 input =
-  let total_walked, _ =
-    parse input
-    |> Seq.fold_left
-         (fun (steps, path) instruction ->
-           let walked, left = W.walk_to path instruction in
-           (steps + walked, left))
-         (0, W.path)
-  in
-  Int.to_string total_walked
+let part1 input = parse input |> W.evaluate W.Red |> Int.to_string
 
 let part2 input =
-  let program = parse input in
-  let result = W.optimize program W.path in
-  (* print_endline (result |> List.map fst |> List.map W.to_string |> String.concat ":"); *)
-  result |> List.map snd |> List.to_seq |> Aoc.Seq.sum |> Int.to_string
+  let result = parse input |> W.optimize W.Red in
+  (* print_endline (result |> List.map W.to_string |> String.concat ":"); *)
+  result |> List.to_seq |> W.evaluate W.Red |> Int.to_string
