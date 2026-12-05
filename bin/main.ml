@@ -69,8 +69,11 @@ let commands =
   ]
 
 let () =
+  (* Print a stack trace when a solution raises: record it, and let the exception
+     reach the runtime instead of cmdliner, which would only print its name. *)
+  Printexc.record_backtrace true;
   Sys.chdir (Fs.find_root (Sys.getcwd ()));
   let info =
     Cmdliner.Cmd.info "aoc" ~doc:(Printf.sprintf "Advent of Code %d helper" Puzzle.year)
   in
-  exit (Cmdliner.Cmd.eval (Cmdliner.Cmd.group info commands))
+  exit (Cmdliner.Cmd.eval ~catch:false (Cmdliner.Cmd.group info commands))
