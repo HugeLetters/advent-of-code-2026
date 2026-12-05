@@ -10,7 +10,7 @@ let product = fold_left ( * ) 1
 let reduce reducer =
   fold_left
     (fun acc value ->
-      (match acc with Some acc -> reducer value acc | None -> value) |> Option.some)
+      Some (Option.map_both ~some:(reducer value) ~none:(fun () -> value) acc))
     None
 
 let max_by by = reduce (fun a b -> if Stdlib.compare (by a) (by b) > 0 then a else b)
