@@ -3,6 +3,12 @@ open Aoc.Infix
 module Waypoint = struct
   type t = Red | Orange | Yellow | Green | Blue | Violet
 
+  module Map = Map.Make (struct
+    type nonrec t = t
+
+    let compare = compare
+  end)
+
   let waypoint_order = [ Red; Orange; Yellow; Green; Blue; Violet ]
 
   let to_string = function
@@ -13,17 +19,6 @@ module Waypoint = struct
     | Blue -> "blue"
     | Violet -> "violet"
 
-  let rank waypoint =
-    match List.find_index (fun w -> w = waypoint) waypoint_order with
-    | Some x -> x
-    | None -> failwith "Waypoint.to_order: Waypoint is missing from waypoint_order"
-
-  let furthest current choices =
-    Seq.map (fun w -> (w, rank w - rank current)) choices
-    |> Aoc.Seq.max_by snd
-    |> Option.get
-    |> fst
-
   let of_char = function
     | 'r' -> Red
     | 'o' -> Orange
@@ -31,62 +26,66 @@ module Waypoint = struct
     | 'g' -> Green
     | 'b' -> Blue
     | 'v' -> Violet
-    | c -> invalid_arg (Printf.sprintf "Waypoint.from_char: unknown waypoint %C" c)
+    | c -> invalid_arg (Printf.sprintf "Waypoint.of_char: unknown waypoint %C" c)
 
   let of_string = String.to_seq >> Seq.map of_char
 
   (** Infinite sequence of waypoints in order *)
   let path = waypoint_order |> List.to_seq |> Seq.cycle
 
-  (** Walks to the next waypoint. Returns how many steps it took and the remainin path.
-      Path is a sequence of waypoints ahead of you *)
+  (** Walks to the next [waypoint]. Returns how many steps it took and remaining [path].
+      [path] starts at waypoint you're standing at. *)
   let walk_to path waypoint =
     let rec aux path i =
       match path () with
       | Seq.Nil -> invalid_arg "Waypoint.walk_to: path terminated"
-      | Seq.Cons (stop, next) when stop = waypoint -> (i + 1, next)
+      | Seq.Cons (stop, _) when stop = waypoint -> (i + 1, path)
       | Seq.Cons (_, next) -> aux next (i + 1)
     in
-    aux path 0
+    aux (Seq.drop 1 path) 0
 
-  let distance from destination =
-    let steps, _ =
-      walk_to (path |> Seq.drop_while (( <> ) from) |> Seq.drop 1) destination
+  (** Optimizes a [program] for a given [path] - returns a list of pairs of waypoint and
+      steps it produces optimized for the most steps *)
+  let optimize program path =
+    let choices = Aoc.Map.count (module Map) program in
+    let rec aux choices path optimized =
+      let best =
+        Map.to_seq choices
+        |> Seq.map (fun (waypoint, _) ->
+            let steps, left = walk_to path waypoint in
+            (waypoint, steps, left))
+        |> Aoc.Seq.max_by (fun (_, steps, _) -> steps)
+      in
+      match best with
+      | None -> List.rev optimized
+      | Some (waypoint, steps, left) ->
+          aux
+            (Map.update waypoint
+               (function Some v when v > 1 -> Some (v - 1) | _ -> None)
+               choices)
+            left
+            ((waypoint, steps) :: optimized)
     in
-    steps
-
-  let compare fn a b = fn a - fn b
+    aux choices path []
 end
 
 module W = Waypoint
 
+let parse = String.trim >> W.of_string
+
 let part1 input =
   let total_walked, _ =
-    String.trim input
-    |> W.of_string
+    parse input
     |> Seq.fold_left
          (fun (steps, path) instruction ->
            let walked, left = W.walk_to path instruction in
            (steps + walked, left))
-         (0, Seq.drop 1 W.path)
+         (0, W.path)
   in
   Int.to_string total_walked
 
 let part2 input =
-  let program = String.trim input |> W.of_string |> List.of_seq in
-  let rec aux choices path optimized =
-    match path () with
-    | Seq.Nil -> invalid_arg "Waypoint.walk_to: path terminated"
-    | Seq.Cons (w, path) -> (
-        let sorted =
-          choices
-          |> List.map (fun c -> (c, W.distance w c))
-          |> List.sort (Aoc.Fun.map_input snd (fun a b -> b - a))
-        in
-        match sorted with
-        | [] -> optimized
-        | ((next, _) as best) :: rest ->
-            let _, left = W.walk_to path next in
-            aux (List.map fst rest) (Seq.cons next left) (optimized @ [ best ]))
-  in
-  aux program W.path [] |> List.map snd |> List.to_seq |> Aoc.Seq.sum |> Int.to_string
+  let program = parse input in
+  let result = W.optimize program W.path in
+  (* print_endline (result |> List.map fst |> List.map W.to_string |> String.concat ":"); *)
+  result |> List.map snd |> List.to_seq |> Aoc.Seq.sum |> Int.to_string
