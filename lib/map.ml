@@ -2,7 +2,7 @@ open Infix
 include Stdlib.Map
 
 let fold_by (module M : S) get_key fold acc seq =
-  Seq.fold_left
+  Stdlib.Seq.fold_left
     (fun group_map element ->
       M.update (get_key element)
         (Option.value ~default:acc >> fold element >> Option.some)

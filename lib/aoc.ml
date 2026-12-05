@@ -11,6 +11,7 @@ module Infix = Infix
 module Map = Map
 module Seq = Seq
 module Fun = Fun
+module Array = Array
 
 (** Blocks separated by blank lines. *)
 let paragraphs s =
@@ -40,11 +41,5 @@ let ints s =
       else go (i + 1) acc
   in
   go 0 []
-
-(** Character grid: [grid.(row).(col)]. *)
-let grid s =
-  Seq.lines s
-  |> Seq.map (fun l -> Array.init (String.length l) (String.get l))
-  |> Array.of_seq
 
 let todo = "TODO"
