@@ -58,12 +58,4 @@ case "${1:-}" in
   run | watch) ensure_day "${@:2}" ;;
 esac
 
-# watch starts dune directly, without building this CLI first, so it also keeps
-# watching while bin/ itself doesn't compile. See the watch-run rule in ./dune.
-if [ "${1:-}" = watch ]; then
-  shift
-  args=""; [ $# -gt 0 ] && args=$(printf '%q ' "$@")
-  AOC_WATCH_ARGS=$args AOC_WATCH_START=$$ exec dune build @watch-run @ocaml-index --watch --display=quiet
-fi
-
 exec dune exec --display=quiet ./bin/main.exe -- "$@"
