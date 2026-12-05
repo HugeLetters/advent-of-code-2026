@@ -26,7 +26,39 @@ let new_day day =
   if not (Sys.file_exists example) then Fs.write example "";
   match fetch day with Ok () -> () | Error e -> prerr_endline e
 
-let run day part example input =
+(* Send the solution's own prints (e.g. debug output) to /dev/null while [f] runs, so
+   they neither flood the terminal nor end up in the timings. *)
+let silenced f =
+  flush stdout;
+  let saved = Unix.dup Unix.stdout in
+  let null = Unix.openfile "/dev/null" [ Unix.O_WRONLY ] 0 in
+  Unix.dup2 null Unix.stdout;
+  Unix.close null;
+  Fun.protect f ~finally:(fun () ->
+      flush stdout;
+      Unix.dup2 saved Unix.stdout;
+      Unix.close saved)
+
+(* Times [f data] over repeated runs: at least [min_runs] times and until [budget]
+   seconds have passed. Returns the sorted timings in ms. *)
+let time_runs f data =
+  let min_runs = 5 and budget = 2.0 in
+  silenced (fun () ->
+      let start = Unix.gettimeofday () in
+      let rec loop times runs =
+        if runs >= min_runs && Unix.gettimeofday () -. start > budget then times
+        else
+          let t = Unix.gettimeofday () in
+          ignore (Sys.opaque_identity (f data));
+          loop (((Unix.gettimeofday () -. t) *. 1000.) :: times) (runs + 1)
+      in
+      let times = Array.of_list (loop [] 0) in
+      Array.sort Float.compare times;
+      times)
+
+(* With [bench], also times each part over repeated runs. The first run, which prints the
+   answer, doubles as the warm-up. *)
+let run day part example input bench =
   let (module D : Aoc.Solution) = Puzzle.solution day in
   let path, data = Puzzle.load_input day ~example ~input in
   Printf.printf "Day %d (%s)\n%!" day path;
@@ -35,7 +67,13 @@ let run day part example input =
       let t = Unix.gettimeofday () in
       let answer = f data in
       let ms = (Unix.gettimeofday () -. t) *. 1000. in
-      Printf.printf "  part %d: %s  (%.2f ms)\n%!" n answer ms
+      if bench then
+        let times = time_runs f data in
+        Printf.printf "  part %d: %s  (min %.3f ms  median %.3f ms  %d runs)\n%!" n answer
+          times.(0)
+          times.(Array.length times / 2)
+          (Array.length times)
+      else Printf.printf "  part %d: %s  (%.2f ms)\n%!" n answer ms
   in
   run_part 1 D.part1;
   run_part 2 D.part2
@@ -43,10 +81,11 @@ let run day part example input =
 (* Hand over to dune's watch mode. It builds the watch-run alias from the root dune
    file, which reruns "run" with these arguments after each change, and keeps
    watching when the build or the solution fails. *)
-let watch day part example input =
+let watch day part example input bench =
   let flags =
     (match part with Some p -> [ "-p"; string_of_int p ] | None -> [])
     @ (if example then [ "-e" ] else [])
+    @ (if bench then [ "-b" ] else [])
     @ match input with Some f -> [ "-i"; f ] | None -> []
   in
   let args = string_of_int day :: flags |> List.map Filename.quote |> String.concat " " in

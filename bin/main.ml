@@ -25,11 +25,23 @@ let input_flag =
     & opt (some string) None
     & info [ "i"; "input" ] ~docv:"FILE" ~doc:"Read FILE instead.")
 
+let bench_flag =
+  Cmdliner.Arg.(
+    value
+    & flag
+    & info [ "b"; "bench" ]
+        ~doc:"Also time each part over repeated runs and print the min and median.")
+
 let cmd name doc term = Cmdliner.Cmd.v (Cmdliner.Cmd.info name ~doc) term
 
 let run_term f =
   Cmdliner.Term.(
-    const (fun d -> f (resolve d)) $ day_opt $ part_flag $ example_flag $ input_flag)
+    const (fun d -> f (resolve d))
+    $ day_opt
+    $ part_flag
+    $ example_flag
+    $ input_flag
+    $ bench_flag)
 
 let commands =
   [

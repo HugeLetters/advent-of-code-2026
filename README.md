@@ -20,6 +20,7 @@ Put your AoC `session` cookie (browser dev tools → Application → Cookies on 
 ./aoc watch -e     # paste the puzzle example into inputs/NN.example.txt, rerun on every save
 ./aoc run          # run on the real input
 ./aoc submit 1 1   # submit part 1 of day 1 (asks before sending)
+./aoc run -b       # also time each part over repeated runs (works with watch too)
 ```
 
 `run` and `watch` also set up a missing day by themselves: they create `days/dayNN.ml`, fetch the input (or, with `-e`, create an empty example file), so `./aoc watch -e 2` is enough to start a new day.
