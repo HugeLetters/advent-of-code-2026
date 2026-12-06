@@ -54,4 +54,10 @@ let part1 input =
   |> Aoc.Seq.sum
   |> string_of_int
 
-let part2 _input = Aoc.todo
+let part2 input =
+  input
+  |> String.replace_all ~sub:"\n" ~by:""
+  |> B.of_string
+  |> Array.of_seq
+  |> B.find_instruction_size
+  |> string_of_int
