@@ -56,6 +56,28 @@ let time_runs f data =
       Array.sort Float.compare times;
       times)
 
+(* Calls [f data]. If it raises, prints the exception and its stack trace with repeated
+   frames collapsed into one line, then exits. *)
+let guarded n f data =
+  try f data
+  with e ->
+    let bt = Printexc.get_raw_backtrace () in
+    let frames =
+      Printexc.raw_backtrace_to_string bt
+      |> String.split_on_char '\n'
+      |> List.filter (( <> ) "")
+    in
+    let rec collapse = function
+      | [] -> []
+      | x :: rest ->
+          let k = List.length (List.take_while (( = ) x) rest) in
+          (if k = 0 then x else Printf.sprintf "%s  (x%d)" x (k + 1))
+          :: collapse (List.drop k rest)
+    in
+    Printf.eprintf "  part %d raised %s\n" n (Printexc.to_string e);
+    List.iter (Printf.eprintf "    %s\n") (collapse frames);
+    exit 2
+
 (* With [bench], also times each part over repeated runs. The first run, which prints the
    answer, doubles as the warm-up. *)
 let run day part example input bench =
@@ -65,7 +87,7 @@ let run day part example input bench =
   let run_part n f =
     if part = None || part = Some n then
       let t = Unix.gettimeofday () in
-      let answer = f data in
+      let answer = guarded n f data in
       let ms = (Unix.gettimeofday () -. t) *. 1000. in
       if bench then
         let times = time_runs f data in
