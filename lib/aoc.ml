@@ -12,6 +12,7 @@ module Map = Map
 module Seq = Seq
 module Fun = Fun
 module Array = Array
+module Math = Math
 
 (** Blocks separated by blank lines. *)
 let paragraphs s =
