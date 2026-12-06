@@ -15,34 +15,30 @@ module Barcode = struct
 
   let of_string = String.to_seq >> Seq.map of_char
   let of_lines = Aoc.Seq.lines >> Seq.map of_string
-  let only_colored = Array.to_seqi >> Seq.filter (fun (_, c) -> c <> Any)
+  let only_codes = Array.to_seqi >> Seq.filter (fun (_, c) -> c <> Any) >> Array.of_seq
   let compatible a b = a = Any || b = Any || a = b
 
-  let check_instruction_size colored size =
-    let instruction = Array.init size (Fun.const Any) in
-    let rec aux colored =
-      match colored () with
-      | Seq.Nil -> true
-      | Seq.Cons ((i, code), rest) ->
-          let slot = i mod size in
-          let res = compatible code instruction.(slot) in
-          if not res then false
-          else begin
-            instruction.(slot) <- code;
-            aux rest
-          end
+  let check_instruction_size codes size =
+    let instruction = Array.make size Any in
+    let rec aux code_i =
+      if code_i >= Array.length codes then true
+      else
+        let i, code = codes.(code_i) in
+        let slot = i mod size in
+        let res = compatible code instruction.(slot) in
+        if not res then false
+        else begin
+          instruction.(slot) <- code;
+          aux (code_i + 1)
+        end
     in
-    aux colored
+    aux 0
 
   let find_instruction_size barcode =
-    let colored = only_colored barcode in
-    let color_count =
-      colored |> Seq.map snd |> List.of_seq |> List.sort_uniq compare |> List.length
-    in
-    let min_size = Int.max 1 color_count in
+    let codes = only_codes barcode in
     let max_size = Array.length barcode in
-    Aoc.Seq.range min_size (max_size - 1)
-    |> Seq.find (fun size -> check_instruction_size colored size)
+    Aoc.Seq.range 1 (max_size - 1)
+    |> Seq.find (fun size -> check_instruction_size codes size)
     |> Option.value ~default:max_size
 end
 
